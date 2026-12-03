@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0c15">
+<title>Dilic Empire — от бомжа до миллионера</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💎</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="game-container">
+
+<!-- ========== НАВБАР — как в кликере ========== -->
+<nav class="glass-nav liquid-glass">
+    <div class="nav-links">
+        <button class="nav-btn liquid-glass active" data-tab="empire"><span class="nav-text">🏙️ Империя</span></button>
+        <button class="nav-btn liquid-glass" data-tab="assets"><span class="nav-text">🏪 Активы</span></button>
+        <button class="nav-btn liquid-glass" data-tab="jobs"><span class="nav-text">⏱️ Работа</span></button>
+        <button class="nav-btn liquid-glass" data-tab="perks"><span class="nav-text">👑 Перки</span></button>
+        <button class="nav-btn liquid-glass" data-tab="season"><span class="nav-text">🎫 Сезон</span></button>
+        <button class="nav-btn liquid-glass" data-tab="top"><span class="nav-text">🏆 Топ</span></button>
+        <button class="nav-btn liquid-glass" data-tab="settings"><span class="nav-text">⚙️ Ещё</span></button>
+    </div>
+    <div class="user-info">
+        <div class="currency liquid-glass">
+            <span id="money">0</span>
+        </div>
+        <div class="dilic liquid-glass">
+            <span id="crowns">0</span> 👑
+        </div>
+        <div class="dilic liquid-glass">
+            <span id="shares">0</span> 📈
+        </div>
+    </div>
+</nav>
+
+<!-- ========== КОНТЕНТ ========== -->
+<div class="content">
+
+    <!-- ИМПЕРИЯ -->
+    <div id="empire" class="tab active">
+        <h2 class="section-title" id="rankTitle">🗑️ Бомж</h2>
+        <div class="rank-desc" id="rankDesc">Живёшь в подворотне у «Дилика»</div>
+
+        <div class="glass-card liquid-glass hero-card">
+            <div class="hero-net" id="heroNet">0</div>
+            <div class="hero-label">чистый капитал</div>
+            <div class="stats">
+                <p>Доход: <span id="flowUp">+0</span> / сек</p>
+                <p>Расходы: <span id="flowDown">0</span> / сек</p>
+                <p>Итого: <span id="flowNet">0</span> / сек</p>
+            </div>
+            <div class="progress-wrap">
+                <div class="progress-label">
+                    <span id="progNow">Бомж</span>
+                    <span id="progNext">→ Нищий</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+                <div class="progress-hint" id="progHint">до титула: 0</div>
+            </div>
+        </div>
+
+        <div class="glass-card liquid-glass shift-card">
+            <div class="shift-head">
+                <span class="shift-icon" id="shiftIcon">💼</span>
+                <div class="shift-meta">
+                    <div class="shift-name" id="shiftName">Смена не начата</div>
+                    <div class="shift-sub" id="shiftSub">Выбери работу во вкладке «Работа»</div>
+                </div>
+            </div>
+            <div class="shift-bar"><div class="shift-fill" id="shiftFill"></div></div>
+        </div>
+
+        <div class="buff-strip" id="buffStrip"></div>
+
+        <div class="mini-grid">
+            <div class="glass-card liquid-glass mini">
+                <div class="mini-label">Активов</div>
+                <div class="mini-value" id="miniAssets">0</div>
+            </div>
+            <div class="glass-card liquid-glass mini">
+                <div class="mini-label">Смен</div>
+                <div class="mini-value" id="miniShifts">0</div>
+            </div>
+            <div class="glass-card liquid-glass mini">
+                <div class="mini-label">Событий</div>
+                <div class="mini-value" id="miniEvents">0</div>
+            </div>
+            <div class="glass-card liquid-glass mini">
+                <div class="mini-label">Заработано</div>
+                <div class="mini-value" id="miniEarned">0</div>
+            </div>
+        </div>
+
+        <div class="glass-card liquid-glass prestige-card">
+            <h3 class="prestige-head">🔄 Новая империя</h3>
+            <div class="prestige-text" id="prestigeText">Накопи капитал, чтобы начать заново с бонусом.</div>
+            <div class="prestige-gain" id="prestigeGain"></div>
+            <button class="glass-btn liquid-glass" id="prestigeBtn" disabled>Совершить престиж</button>
+        </div>
+    </div>
+
+    <!-- АКТИВЫ -->
+    <div id="assets" class="tab">
+        <h2 class="section-title">Активы империи</h2>
+        <div class="buy-qty" id="buyQty">
+            <button class="qty-btn liquid-glass active" data-qty="1">×1</button>
+            <button class="qty-btn liquid-glass" data-qty="10">×10</button>
+            <button class="qty-btn liquid-glass" data-qty="max">MAX</button>
+        </div>
+        <div class="assets-grid" id="assetsGrid"></div>
+    </div>
+
+    <!-- РАБОТА -->
+    <div id="jobs" class="tab">
+        <h2 class="section-title">Работы</h2>
+        <div class="section-hint">Смена идёт сама — можно закрыть игру</div>
+        <div class="jobs-grid" id="jobsGrid"></div>
+        <div class="glass-card liquid-glass streak-card">
+            <div class="streak-head">🔥 Стрик: <span id="streakDay">0</span> дн.</div>
+            <div class="streak-track" id="streakTrack"></div>
+            <button class="glass-btn liquid-glass" id="streakBtn">Забрать дневную награду</button>
+        </div>
+    </div>
+
+    <!-- ПЕРКИ -->
+    <div id="perks" class="tab">
+        <h2 class="section-title">Перки за короны</h2>
+        <div class="perks-grid" id="perksGrid"></div>
+        <div class="glass-card liquid-glass ach-card">
+            <div class="ach-head">🏅 Достижения <span id="achCount"></span></div>
+            <div class="ach-grid" id="achGrid"></div>
+        </div>
+    </div>
+
+    <!-- СЕЗОН -->
+    <div id="season" class="tab">
+        <div class="glass-card liquid-glass season-head">
+            <div class="season-name" id="seasonName">Сезон</div>
+            <div class="season-lvl">Уровень <span id="seasonLevel">0</span> / <span id="seasonMax">30</span></div>
+            <div class="progress-bar"><div class="progress-fill" id="seasonFill"></div></div>
+            <div class="season-xp" id="seasonXp">0 / 0 XP</div>
+        </div>
+        <div class="season-track" id="seasonTrack"></div>
+    </div>
+
+    <!-- ТОП -->
+    <div id="top" class="tab">
+        <h2 class="section-title">Топ империи</h2>
+        <div class="section-hint" id="topStatus">по чистому капиталу</div>
+        <div class="glass-card liquid-glass top-list" id="topList"></div>
+        <button class="glass-btn liquid-glass" id="topRefresh">Обновить</button>
+    </div>
+
+    <!-- НАСТРОЙКИ -->
+    <div id="settings" class="tab">
+        <h2 class="section-title">Ещё</h2>
+
+        <div class="glass-card liquid-glass settings-card">
+            <h3>👤 Профиль</h3>
+            <div class="settings-field">
+                <label>Имя</label>
+                <input type="text" id="nickInput" maxlength="18" placeholder="Император" class="glass-input">
+                <button class="glass-btn liquid-glass" id="nickSave">Сохранить</button>
+            </div>
+            <div class="set-info" id="profileInfo"></div>
+        </div>
+
+        <div class="glass-card liquid-glass settings-card">
+            <h3>⚡ Производительность</h3>
+            <div class="settings-field">
+                <label>🎮 Режим экономии</label>
+                <div class="settings-checkbox">
+                    <input type="checkbox" id="performanceMode">
+                    <div class="lg-track" data-toggle-for="performanceMode" role="switch" aria-label="Режим экономии">
+                        <div class="knob"><span class="gloss"></span><span class="top-glow"></span><span class="lens"></span><span class="inner-shadow"></span><span class="ripple-layer"></span></div>
+                    </div>
+                    <label for="performanceMode">Эко-режим</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card liquid-glass settings-card">
+            <h3>☁️ Облако</h3>
+            <div class="set-info" id="cloudInfo"></div>
+            <button class="glass-btn liquid-glass" id="syncNow">Выгрузить сейчас</button>
+        </div>
+
+        <div class="glass-card liquid-glass settings-card">
+            <h3>🧯 Прочее</h3>
+            <button class="glass-btn liquid-glass" id="exportBtn">Скачать сохранение</button>
+            <button class="glass-btn liquid-glass" id="importBtn">Загрузить сохранение</button>
+            <input type="file" id="importFile" accept="application/json" hidden>
+            <button class="glass-btn liquid-glass" id="resetBtn">Сбросить прогресс</button>
+        </div>
+    </div>
+
+</div><!-- .content -->
+</div><!-- .game-container -->
+
+<!-- ========== МОДАЛКИ ========== -->
+<div class="modal-overlay" id="eventModal"><div class="modal-content liquid-glass event-box">
+    <div class="event-icon" id="eventIcon">🎲</div>
+    <div class="event-title" id="eventTitle">Событие</div>
+    <div class="event-text" id="eventText"></div>
+    <div class="event-options" id="eventOptions"></div>
+</div></div>
+
+<div class="modal-overlay" id="resultModal"><div class="modal-content liquid-glass">
+    <div class="event-title" id="resultTitle">Итог</div>
+    <div class="result-lines" id="resultLines"></div>
+    <button class="glass-btn liquid-glass" id="resultClose">Ок</button>
+</div></div>
+
+<div class="modal-overlay" id="offlineModal"><div class="modal-content liquid-glass">
+    <div class="event-title">С возвращением, <span id="offlineRank">бомж</span></div>
+    <div class="offline-big" id="offlineMoney">0</div>
+    <div class="event-text" id="offlineTime"></div>
+    <button class="glass-btn liquid-glass" id="offlineClose">Забрать</button>
+</div></div>
+
+<div id="toastHost"></div>
+<div id="floatHost"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/save.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
