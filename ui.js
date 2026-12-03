@@ -57,18 +57,12 @@ class EmpireUI {
             this.renderSettings();
         });
 
-        // lg-track toggle для eco
+        // Эко-тумблер: сам lg-track биндит liquid-glass-toggle.js (как в оригинале),
+        // сюда приходит только стандартный change скрытого чекбокса.
         $('performanceMode').addEventListener('change', (e) => this.setEco(e.target.checked));
 
-        // клик по самому трек-переключателю переключает скрытый чекбокс
-        document.querySelectorAll('.lg-track[data-toggle-for]').forEach(track => {
-            track.addEventListener('click', () => {
-                const cb = $(track.dataset.toggleFor);
-                if (!cb) return;
-                cb.checked = !cb.checked;
-                cb.dispatchEvent(new Event('change'));
-            });
-        });
+        // Премиум сезонного пропуска — за короны (доната в этой игре нет)
+        $('premiumBtn').addEventListener('click', () => this.togglePremium());
 
         $('nickSave').addEventListener('click', () => {
             const v = $('nickInput').value.trim();
@@ -121,9 +115,10 @@ class EmpireUI {
     setEco(on) {
         this.g.data.settings.eco = on;
         document.body.classList.toggle('no-liquid-animations', on);
-        const track = document.querySelector('.lg-track[data-toggle-for="performanceMode"]');
-        if (track) track.classList.toggle('on', on);
-        $('performanceMode').checked = on;
+        const cb = $('performanceMode');
+        if (cb.checked !== on) cb.checked = on;
+        // внешний вид lg-track синхронизируется через API оригинального тумблера
+        if (window.syncLiquidToggles) window.syncLiquidToggles();
         this.g.startTick();
         this.g.markDirty(true);
         this.toast(on ? '🍃 Eco-режим — меньше нагрузки' : '✨ Полный режим', 'info');
@@ -175,16 +170,27 @@ class EmpireUI {
         this.set('miniEvents', d.stats.eventsSeen);
         this.set('miniEarned', g.fmt(d.stats.earned));
 
-        // титул
+        // доход/сек в шапке (как в прошлой версии)
+        this.set('moneyRate', (net >= 0 ? '+' : '') + g.fmt(net) + '/сек');
+        const mr = $('moneyRate');
+        if (mr) mr.classList.toggle('neg', net < 0);
+        const fn = $('flowNet');
+        if (fn) { fn.classList.toggle('pos', net >= 0); fn.classList.toggle('neg', net < 0); }
+
+        // титул в шапке
         const info = g.rankInfo(d.rank), next = g.nextRank();
-        $('rankTitle').textContent = info.icon + ' ' + info.name;
-        $('rankDesc').textContent = info.desc;
-        $('progNow').textContent = info.name;
-        $('progNext').textContent = next ? '→ ' + next.name : 'MAX';
+        this.set('rankIcon', info.icon);
+        this.set('rankName', info.name);
+        this.set('rankSub', next
+            ? 'до «' + next.name + '»: ' + g.fmt(Math.max(0, next.min - worth))
+            : 'Ты вершина империи');
+
+        this.set('progNow', info.name);
+        this.set('progNext', next ? '→ ' + next.name : 'MAX');
         const prevMin = info.min, nextMin = next ? next.min : info.min + 1;
         const pct = next ? Math.min(100, ((worth - prevMin) / (nextMin - prevMin)) * 100) : 100;
         const pf = $('progFill'); if (pf) pf.style.width = pct.toFixed(1) + '%';
-        $('progHint').textContent = next ? 'до «' + next.name + '»: ' + g.fmt(next.min - worth) : 'Ты вершина империи';
+        this.set('progHint', next ? 'до «' + next.name + '»: ' + g.fmt(next.min - worth) : 'Ты вершина империи');
 
         // смена
         const s = d.shift;
@@ -402,16 +408,22 @@ class EmpireUI {
         }).join('');
     }
 
-    // ---------- СЕЗОН ----------
+    // ---------- СЕЗОН — лента один-в-один как в кликфере ----------
     renderSeason(force) {
         const g = this.g, s = g.data.season;
-        $('seasonName').textContent = SEASON.name;
-        $('seasonMax').textContent = SEASON.maxLevel;
+        this.set('seasonName', SEASON.name);
+        this.set('seasonMax', SEASON.maxLevel);
         this.set('seasonLevel', s.level);
         const need = g.seasonExpNeeded(s.level);
-        $('seasonXp').textContent = s.level >= SEASON.maxLevel ? 'Максимальный уровень' : Math.floor(s.xp) + ' / ' + need + ' XP';
+        this.set('seasonXp', s.level >= SEASON.maxLevel ? 'Максимальный уровень' : Math.floor(s.xp) + ' / ' + need + ' XP');
         const fill = $('seasonFill');
         if (fill) fill.style.width = (s.level >= SEASON.maxLevel ? 100 : Math.min(100, (s.xp / need) * 100)) + '%';
+
+        const pb = $('premiumBtn');
+        if (pb) {
+            pb.classList.toggle('active', !!s.premium);
+            pb.textContent = s.premium ? '✅ Премиум активен' : '👑 Купить премиум — 15 корон';
+        }
 
         const sig = s.level + '|' + s.claimed.length + '|' + s.premium;
         if (!force && sig === this._seasonSig) return;
@@ -419,29 +431,89 @@ class EmpireUI {
 
         let html = '';
         for (let lvl = 1; lvl <= SEASON.maxLevel; lvl++) {
-            const freeRw = SEASON.reward(lvl, false);
-            const premRw = SEASON.reward(lvl, true);
             const opened = s.level >= lvl;
-            const fC = s.claimed.includes('free:' + lvl);
-            const pC = s.claimed.includes('premium:' + lvl);
-            html += `<div class="tier ${opened ? 'opened' : ''} ${fC && pC ? 'claimed' : ''}">
-                <div class="lvl">Уровень ${lvl}</div>
-                <div class="free">${freeRw.label}${fC ? ' ✓' : ''}
-                    ${opened && !fC ? `<button class="glass-btn mini" data-cl="free:${lvl}">Взять</button>` : ''}</div>
-                <div class="prem">${premRw.label}${pC ? ' ✓' : ''}
-                    ${opened && !pC ? `<button class="glass-btn mini" data-cl="premium:${lvl}">${s.premium ? 'Взять' : 'Премиум'}</button>` : ''}</div>
+            const colCls = lvl === s.level + 1 ? 'current' : (opened ? 'unlocked' : '');
+            html += `<div class="season-tier-column ${colCls}" data-tier="${lvl}">
+                <div class="season-tier-badge">${lvl}</div>
+                ${this.tierCell(lvl, 'free', opened, s)}
+                ${this.tierCell(lvl, 'premium', opened, s)}
             </div>`;
         }
-        $('seasonTrack').innerHTML = html;
-        $('seasonTrack').querySelectorAll('[data-cl]').forEach(b => {
-            b.addEventListener('click', () => {
-                const [tier, lvl] = b.dataset.cl.split(':');
+        const track = $('seasonTrack');
+        track.innerHTML = html;
+
+        // делегирование клика по кнопкам ЗАБРАТЬ (как в оригинале)
+        if (!this._seasonDelegated) {
+            this._seasonDelegated = true;
+            track.addEventListener('click', (e) => {
+                const btn = e.target.closest('.season-tier-claim-btn');
+                if (!btn) return;
+                const [tier, lvl] = btn.dataset.cl.split(':');
                 const r = g.claimSeason(parseInt(lvl, 10), tier);
                 this.toast(r.ok ? '🎁 ' + r.msg : '❌ ' + r.msg, r.ok ? 'success' : 'error');
                 this.renderSeason(true);
                 this.updateFast();
             });
-        });
+        }
+
+        this.initSeasonScroll();
+    }
+
+    tierCell(lvl, tier, opened, s) {
+        const rw = SEASON.reward(lvl, tier === 'premium');
+        const claimed = s.claimed.includes(tier + ':' + lvl);
+        const isPrem = tier === 'premium';
+        const canTake = opened && (isPrem ? s.premium : true) && !claimed;
+        const cls = [
+            'season-tier-cell',
+            isPrem ? 'premium' : '',
+            claimed ? 'claimed' : (canTake ? 'unlocked' : ''),
+            !opened ? 'locked' : ''
+        ].filter(Boolean).join(' ');
+        const status = claimed ? '<span class="season-tier-status claimed-mark">✔</span>'
+            : (isPrem && !s.premium ? '<span class="season-tier-status">👑</span>'
+                : (!opened ? '<span class="season-tier-status locked-mark">🔒</span>' : ''));
+        return `<div class="${cls}">
+            ${status}
+            <div class="season-tier-icon">${rw.label.split(' ')[0]}</div>
+            <div class="season-tier-name">${this.esc(rw.label.replace(/^\S+\s/, ''))}</div>
+            ${canTake ? `<button class="season-tier-claim-btn" data-cl="${tier}:${lvl}">ЗАБРАТЬ</button>` : ''}
+        </div>`;
+    }
+
+    togglePremium() {
+        const s = this.g.data.season;
+        if (s.premium) return this.toast('Премиум уже активен', 'info');
+        if (this.g.data.crowns < 15) return this.toast('❌ Нужно 15 👑', 'error');
+        this.g.data.crowns -= 15;
+        s.premium = true;
+        this.g.markDirty(true);
+        this.toast('👑 Премиум-пропуск активирован!', 'gold');
+        this.renderSeason(true);
+        this.updateFast();
+    }
+
+    initSeasonScroll() {
+        if (this._seasonScrollBound) return;
+        this._seasonScrollBound = true;
+        const sc = $('seasonTrackScroll');
+        const left = $('seasonScrollLeft'), right = $('seasonScrollRight');
+        const step = () => (window.innerWidth < 768 ? 320 : 500);
+        left.addEventListener('click', () => sc.scrollBy({ left: -step(), behavior: 'smooth' }));
+        right.addEventListener('click', () => sc.scrollBy({ left: step(), behavior: 'smooth' }));
+        // колесо мыши -> горизонтальный скролл ленты (как в оригинале)
+        sc.addEventListener('wheel', (e) => {
+            if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+            e.preventDefault();
+            sc.scrollLeft += e.deltaY;
+        }, { passive: false });
+        const update = () => {
+            left.disabled = sc.scrollLeft <= 4;
+            right.disabled = sc.scrollLeft >= sc.scrollWidth - sc.clientWidth - 4;
+        };
+        sc.addEventListener('scroll', update, { passive: true });
+        this._seasonScrollUpdate = update;
+        requestAnimationFrame(update);
     }
 
     // ---------- ТОП ----------
@@ -569,12 +641,15 @@ class EmpireUI {
 
     const offline = await game.start(game._uiHooks);
 
-    // Eco — через body class, как в оригинале
+    // Eco — через body class + оригинальный тумблер, как в кликере
     if (game.data.settings.eco) {
         document.body.classList.add('no-liquid-animations');
-        const track = document.querySelector('.lg-track[data-toggle-for="performanceMode"]');
-        if (track) track.classList.add('on');
         $('performanceMode').checked = true;
+    }
+    // init защищён от повторного вызова; sync подтянет визуал к сохранённой настройке
+    if (window.LiquidGlassToggles) {
+        window.LiquidGlassToggles.init(document);
+        window.syncLiquidToggles();
     }
 
     game.advanceStreakDay();
