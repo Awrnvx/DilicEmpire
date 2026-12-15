@@ -10,7 +10,11 @@ const Storage = {
     SAVE_VERSION: 1,
 
     // ---- игрок ----
+    // Аккаунт общий с Dilic Clicker: id берём из localStorage 'userId',
+    // куда его кладёт экран входа (login.js).
     getUserId() {
+        const clickerId = localStorage.getItem('userId');
+        if (clickerId) return clickerId;
         let id = localStorage.getItem(this.KEY_PREFIX + 'uid');
         if (!id) {
             id = 'e_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
@@ -20,7 +24,9 @@ const Storage = {
     },
 
     getNick() {
-        return localStorage.getItem(this.KEY_PREFIX + 'nick') || 'Дилик #' + this.getUserId().slice(-4).toUpperCase();
+        return localStorage.getItem(this.KEY_PREFIX + 'nick') ||
+            localStorage.getItem('currentUser') ||
+            'Дилик #' + this.getUserId().slice(-4).toUpperCase();
     },
 
     setNick(name) {

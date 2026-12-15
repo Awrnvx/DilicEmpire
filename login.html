@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход — Dilic Empire</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+    <script src="firebase-config.js"></script>
+</head>
+
+<body>
+    <div class="auth-container">
+        <div class="glass-card auth-card liquid-glass">
+            <h1>Dilic Empire</h1>
+            <div class="auth-subtitle">Войди под аккаунтом Dilic Clicker</div>
+            <div class="auth-tabs">
+                <button class="auth-tab liquid-glass active" id="loginTab">Вход</button>
+            </div>
+
+            <form id="loginForm" class="auth-form active">
+                <div class="input-group">
+                    <label for="loginUsername">Логин</label>
+                    <input type="text" id="loginUsername" class="glass-input liquid-glass" required>
+                </div>
+                <div class="input-group">
+                    <label for="loginPassword">Пароль</label>
+                    <input type="password" id="loginPassword" class="glass-input liquid-glass" required>
+                </div>
+                <button type="submit" class="glass-btn auth-btn liquid-glass" id="loginBtn">Войти</button>
+                <div class="auth-error" id="authError"></div>
+            </form>
+        </div>
+    </div>
+    <script src="login.js"></script>
+</body>
+
+</html>

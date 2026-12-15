@@ -32,7 +32,7 @@ class EmpireUI {
         if (name === 'perks') this.renderPerks(true);
         if (name === 'season') this.renderSeason(true);
         if (name === 'top') this.loadTop();
-        if (name === 'settings') this.renderSettings();
+        if (name === 'settings') { this.renderSettings(); if (window.syncLiquidToggles) window.syncLiquidToggles(); }
         window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
@@ -50,12 +50,6 @@ class EmpireUI {
         $('topRefresh').addEventListener('click', () => this.loadTop(true));
         $('resultClose').addEventListener('click', () => $('resultModal').classList.remove('active'));
         $('offlineClose').addEventListener('click', () => $('offlineModal').classList.remove('active'));
-        $('syncNow').addEventListener('click', async () => {
-            this.g.flush();
-            const ok = await Storage.pushRemote(this.g.data);
-            this.toast(ok ? '☁️ Выгружено в облако' : '⚠️ Облако недоступно — сохранил локально', ok ? 'success' : 'error');
-            this.renderSettings();
-        });
 
         // Эко-тумблер: сам lg-track биндит liquid-glass-toggle.js (как в оригинале),
         // сюда приходит только стандартный change скрытого чекбокса.
@@ -73,42 +67,42 @@ class EmpireUI {
             this.toast('💾 Имя сохранено', 'success');
         });
 
-        $('exportBtn').addEventListener('click', () => {
-            const blob = new Blob([JSON.stringify(this.g.data, null, 2)], { type: 'application/json' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = 'dilic-empire-save.json';
-            a.click();
-            URL.revokeObjectURL(a.href);
-        });
+        const checkUpdatesBtn = $('checkUpdatesBtn');
+        if (checkUpdatesBtn) checkUpdatesBtn.addEventListener('click', () => this.toast('🔄 Установлена последняя версия 0.1.0 BETA', 'info'));
 
-        $('importBtn').addEventListener('click', () => $('importFile').click());
-        $('importFile').addEventListener('change', (e) => {
-            const f = e.target.files[0];
-            if (!f) return;
-            const r = new FileReader();
-            r.onload = () => {
-                try {
-                    const d = JSON.parse(r.result);
-                    if (typeof d.money !== 'number') throw new Error('bad');
-                    this.g.data = this.g.migrate(d);
-                    this.g.markDirty(true);
-                    this.renderAll();
-                    this.toast('✅ Загрузка применена', 'success');
-                } catch (err) { this.toast('❌ Файл повреждён', 'error'); }
-            };
-            r.readAsText(f);
-        });
+        // Секрет: «Экспериментальное» открывается тремя кликами по версии (как в clicker).
+        const versionText = $('appVersionText');
+        if (versionText) {
+            let taps = 0, tapTimer = null;
+            versionText.addEventListener('click', () => {
+                taps++;
+                clearTimeout(tapTimer);
+                tapTimer = setTimeout(() => { taps = 0; }, 1200);
+                if (taps >= 3) {
+                    taps = 0;
+                    clearTimeout(tapTimer);
+                    this.unlockExperimental();
+                }
+            });
+        }
 
-        $('resetBtn').addEventListener('click', () => {
-            if (!confirm('Сбросить весь прогресс империи? Это навсегда.')) return;
-            Storage.wipe();
-            this.g.data = this.g.fresh();
-            this.g.refreshRank();
-            this.g.markDirty(true);
-            this.renderAll();
-            this.toast('🔄 Империя уничтожена. Ты снова бомж.', 'gold');
-        });
+        // Тумблер Toast V2 (в экспериментальной карточке)
+        const toastV2El = $('toastV2Enabled');
+        if (toastV2El) {
+            toastV2El.addEventListener('change', (e) => {
+                this.g.data.settings.toastV2 = e.target.checked;
+                this.g.markDirty(true);
+            });
+        }
+    }
+
+    // Разблокировать экспериментальную карточку (три клика по версии)
+    unlockExperimental() {
+        const card = $('experimentalCard');
+        if (!card) return;
+        card.style.display = '';
+        if (window.syncLiquidToggles) window.syncLiquidToggles();
+        this.toast('🧪 Экспериментальное разблокировано', 'success');
     }
 
     // ---------- ЭКО-РЕЖИМ ----------
@@ -121,17 +115,36 @@ class EmpireUI {
         if (window.syncLiquidToggles) window.syncLiquidToggles();
         this.g.startTick();
         this.g.markDirty(true);
-        this.toast(on ? '🍃 Eco-режим — меньше нагрузки' : '✨ Полный режим', 'info');
     }
 
     // ---------- ТОСТЫ / ФЛОАТЕРЫ ----------
     toast(msg, type = 'info') {
+        // Убираем прежние уведомления, чтобы под новым не оставалось старого.
+        document.querySelectorAll('.toast-notification').forEach(t => t.remove());
+        const useV2 = !!(this.g && this.g.data && this.g.data.settings && this.g.data.settings.toastV2);
         const el = document.createElement('div');
-        el.className = 'toast-notification ' + type;
-        el.textContent = msg;
-        $('toastHost').appendChild(el);
-        requestAnimationFrame(() => el.classList.add('show'));
-        setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 3000);
+        el.className = 'toast-notification ' + type + (useV2 ? ' toast-v2' : '');
+        el.innerHTML = msg;
+        document.body.appendChild(el);
+        setTimeout(() => el.classList.add('show'), 10);
+        // V2: стартует узкой «капелькой» и растекается от центра в обе стороны.
+        if (useV2) {
+            el.style.transform = 'translateX(-50%) translateY(100px) scaleX(0.08)';
+            requestAnimationFrame(() => {
+                el.style.transition = 'transform 0.65s cubic-bezier(0.22, 1.2, 0.36, 1)';
+                el.style.transform = 'translateX(-50%) translateY(0) scaleX(1)';
+            });
+        }
+        setTimeout(() => {
+            // Уход: не сжимаемся обратно — просто уезжаем вниз.
+            if (useV2) {
+                el.style.transition = 'transform 0.3s ease-in, opacity 0.3s ease-in';
+                el.style.transform = 'translateX(-50%) translateY(100px) scaleX(1)';
+                el.style.opacity = '0';
+            }
+            el.classList.remove('show');
+            setTimeout(() => el.remove(), 400);
+        }, 3000);
     }
 
     float(text, x, y) {
@@ -353,16 +366,81 @@ class EmpireUI {
     }
 
     renderStreak() {
-        const st = this.g.data.streak;
-        $('streakDay').textContent = st.day;
-        $('streakTrack').innerHTML = STREAK_REWARDS.map((rw, i) => {
+        const g = this.g, st = g.data.streak;
+
+        // Прогресс: сколько дней из 7 уже забрано в текущем цикле
+        const total = STREAK_REWARDS.length;
+        const claimedCount = st.claimed.length;
+        const prog = $('streakProgress');
+        if (prog) prog.style.width = (claimedCount / total * 100) + '%';
+        const countEl = $('streakCount');
+        if (countEl) countEl.textContent = claimedCount + ' / ' + total;
+
+        const track = $('streakTrack');
+        if (!track) return;
+        track.innerHTML = STREAK_REWARDS.map((rw, i) => {
             const n = i + 1;
-            const cls = st.claimed.includes(n) ? 'done' : (n === st.day ? 'now' : '');
-            return `<div class="streak-day ${cls}"><b>Д${n}</b>${rw.label}</div>`;
+            const claimed = st.claimed.includes(n);
+            const current = n === st.day && !claimed;
+            const available = n === st.day && g.streakAvailable();
+            const locked = n > st.day;
+            const colCls = 'weekly-tier-column'
+                + (current ? ' current' : '')
+                + (claimed ? ' claimed' : '')
+                + (available ? ' available' : '')
+                + (locked ? ' locked' : '');
+            const mark = claimed
+                ? '<span class="weekly-tier-mark claimed">✔</span>'
+                : (locked ? '<span class="weekly-tier-mark locked">🔒</span>' : '');
+            const btn = (!claimed && !locked)
+                ? `<button class="weekly-tier-claim-btn liquid-glass" data-streak-day="${n}">ЗАБРАТЬ</button>` : '';
+            return `<div class="${colCls}" data-day="${n}">
+                <div class="weekly-tier-badge">${n}</div>
+                <div class="weekly-tier-cell liquid-glass">
+                    <div class="weekly-tier-icon">${rw.label.split(' ')[0]}</div>
+                    <div class="weekly-tier-value">${this.esc(rw.label.replace(/^\S+\s/, '') || rw.label)}</div>
+                    ${mark}${btn}
+                </div>
+            </div>`;
         }).join('');
-        const btn = $('streakBtn');
-        btn.disabled = !this.g.streakAvailable();
-        btn.textContent = btn.disabled ? 'Награда на сегодня уже ваша' : 'Забрать дневную награду';
+
+        // Делегирование кликов «ЗАБРАТЬ»
+        if (!this._streakDelegated) {
+            this._streakDelegated = true;
+            track.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-streak-day]');
+                if (!btn) return;
+                const day = parseInt(btn.dataset.streakDay, 10);
+                const r = g.claimStreakDay(day);
+                if (r && r.ok) {
+                    this.toast('🔥 ' + r.msg, 'success');
+                    this.renderStreak();
+                } else if (r && r.msg) {
+                    this.toast(r.msg, 'info');
+                }
+            });
+        }
+
+        this.initStreakScroll();
+    }
+
+    initStreakScroll() {
+        if (this._streakScrollBound) return;
+        const sc = $('streakTrackScroll');
+        const left = $('streakScrollLeft'), right = $('streakScrollRight');
+        if (!sc || !left || !right) return;
+        this._streakScrollBound = true;
+        const step = () => Math.max(120, sc.clientWidth * 0.7);
+        const update = () => {
+            const max = sc.scrollWidth - sc.clientWidth - 2;
+            left.disabled = sc.scrollLeft <= 2;
+            right.disabled = sc.scrollLeft >= max;
+        };
+        left.addEventListener('click', () => sc.scrollBy({ left: -step(), behavior: 'smooth' }));
+        right.addEventListener('click', () => sc.scrollBy({ left: step(), behavior: 'smooth' }));
+        sc.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update);
+        requestAnimationFrame(update);
     }
 
     // ---------- ПЕРКИ ----------
@@ -404,7 +482,12 @@ class EmpireUI {
         $('achCount').textContent = done + ' / ' + ACHIEVEMENTS.length;
         $('achGrid').innerHTML = ACHIEVEMENTS.map(a => {
             const ok = g.data.achievements.includes(a.id);
-            return `<div class="ach ${ok ? 'done' : ''}"><b>${a.icon} ${a.name}</b>${a.desc}${ok ? ' ✓' : ''}</div>`;
+            return `<div class="achievement-card ${ok ? 'completed' : ''}">
+                <div class="achievement-icon ${ok ? '' : 'locked'}">${a.icon}</div>
+                <div class="achievement-title">${this.esc(a.name)}</div>
+                <div class="achievement-desc">${this.esc(a.desc)}</div>
+                <div class="achievement-status ${ok ? 'done' : ''}">${ok ? '✓ Получено' : '🔒 Не получено'}</div>
+            </div>`;
         }).join('');
     }
 
@@ -553,14 +636,10 @@ class EmpireUI {
     renderSettings() {
         const g = this.g, d = g.data;
         $('nickInput').value = d.nick || '';
-        const hrs = Math.floor(d.stats.playtime / 3600), mins = Math.floor(d.stats.playtime % 3600 / 60);
-        $('profileInfo').innerHTML = `
-            ID: <b>${Storage.getUserId()}</b><br>
-            Престижей: <b>${d.prestiges}</b> · в игре: <b>${hrs}ч ${mins}м</b><br>
-            Создан: <b>${new Date(d.createdAt).toLocaleDateString('ru-RU')}</b>`;
-        $('cloudInfo').innerHTML = Storage.remoteReady()
-            ? (Storage.online ? '✅ База подключена, прогресс синхронизируется' : '⏳ База недоступна — играешь локально, при связи догрузится')
-            : '📴 Облако выключено. Прогресс хранится в этом браузере.<br>Чтобы включить синхронизацию — создай новый проект в Firebase и впиши конфиг в <b>firebase-config.js</b>.';
+        const idInput = $('playerIdInput');
+        if (idInput) idInput.value = localStorage.getItem('currentUser') || d.nick || 'Император';
+        const toastV2El = $('toastV2Enabled');
+        if (toastV2El) toastV2El.checked = !!d.settings.toastV2;
     }
 
     // ---------- ПОЛНАЯ ПЕРЕРИСОВКА ----------
@@ -613,9 +692,8 @@ class EmpireUI {
 
     showOffline(money) {
         if (!money || money <= 0) return;
-        $('offlineMoney').textContent = '+' + this.g.fmt(money) + ' ₽';
-        $('offlineRank').textContent = this.g.rankInfo(this.g.data.rank).name.toLowerCase();
-        $('offlineTime').textContent = 'Управляющий прислал отчёт за время твоего отсутствия';
+        $('offlineMoney').textContent = '+' + this.g.fmt(money);
+        $('offlineTime').textContent = 'Пока тебя не было, управляющий принёс доход';
         $('offlineModal').classList.add('active');
     }
 }
@@ -624,6 +702,12 @@ class EmpireUI {
 // СТАРТ
 // ============================================================
 (async function boot() {
+    // Как в clicker: без входа в аккаунт отправляем на экран входа
+    if (!localStorage.getItem('userId') || !localStorage.getItem('currentUser')) {
+        window.location.href = 'login.html';
+        return;
+    }
+
     const game = new EmpireGame();
     const ui = new EmpireUI(game);
 

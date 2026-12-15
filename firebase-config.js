@@ -1,50 +1,26 @@
 // ============================================================
-// Dilic Empire — конфиг НОВОЙ базы Firebase
+// Dilic Empire — конфиг Firebase
 //
-// ЭТО ОТДЕЛЬНЫЙ ПРОЕКТ. Старую базу dilic-clicker не используем:
-// у империи своя структура данных (saves/, top/), и смешивать
-// их с老 кликером нельзя.
-//
-// КАК ПОДКЛЮЧИТЬ СВОЮ БАЗУ (5 минут):
-//   1. console.firebase.google.com → Add project → «Dilic Empire»
-//   2. Build → Realtime Database → Create database → Europe-west1
-//   3. Project settings → Your apps → Web → скопировать firebaseConfig
-//   4. Вписать значения ниже и поставить REMOTE_ENABLED = true
-//   5. Правила базы (Rules), чтобы игроки писали только себе:
-//      { "rules": {
-//          "saves": { "$uid": { ".read": "auth === null || $uid === auth.uid",
-//                               ".write": "auth === null || $uid === auth.uid" } },
-//          "top":   { "$uid": { ".read": true, ".write": true } }
-//      }}
-//
-// Пока REMOTE_ENABLED = false игра полностью работает на localStorage:
-// прогресс не теряется, просто не переносится между устройствами.
+// ИМПЕРИЯ РАБОТАЕТ НА ОДНОЙ БАЗЕ С CLICKER (проект dilic-clicker).
+// Профиль игрока берётся оттуда же: users/{id} (логин/пароль как в clicker).
+// Прогресс империи хранится в отдельной ветке saves/{userId} —
+// счётчики кликера не трогаем.
 // ============================================================
 
-const REMOTE_ENABLED = false;
-
 const firebaseConfig = {
-    apiKey: "ВСТАВЬ_СВОЙ_API_KEY",
-    authDomain: "dilic-empire.firebaseapp.com",
-    databaseURL: "https://dilic-empire-default-rtdb.europe-west1.firebasedatabase.app",
-    projectId: "dilic-empire",
-    storageBucket: "dilic-empire.firebasestorage.app",
-    messagingSenderId: "000000000000",
-    appId: "0:000000000000:web:0000000000000000000000"
+    apiKey: "AIzaSyBHcptZefbC53BR6wMPEtyIF9GCx2y7xjw",
+    authDomain: "dilic-clicker.firebaseapp.com",
+    databaseURL: "https://dilic-clicker-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "dilic-clicker",
+    storageBucket: "dilic-clicker.firebasestorage.app",
+    messagingSenderId: "651188156647",
+    appId: "1:651188156647:web:7ef858931f7fb4526b8a42"
 };
 
-// Инициализация не должна ронять игру, если конфиг не заполнен
+window.REMOTE_ENABLED = true;
+
 (function initFirebase() {
-    if (!REMOTE_ENABLED) {
-        console.log('📴 Dilic Empire: играем локально (REMOTE_ENABLED = false)');
-        return;
-    }
     try {
-        if (String(firebaseConfig.apiKey).startsWith('ВСТАВЬ')) {
-            console.warn('⚠️ firebaseConfig не заполнен — остаёмся на локальных сохранениях');
-            window.REMOTE_ENABLED = false;
-            return;
-        }
         firebase.initializeApp(firebaseConfig);
         window.REMOTE_ENABLED = true;
         const connected = firebase.database().ref('.info/connected');

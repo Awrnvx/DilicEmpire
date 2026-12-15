@@ -45,7 +45,7 @@ class EmpireGame {
             streak: { day: 0, last: null, claimed: [] },
             stats: { shiftsDone: 0, eventsSeen: 0, luckyStreak: 0, assetsOwned: 0, assetTypes: 0, earned: 0, playtime: 0 },
             achievements: [],
-            settings: { eco: false },
+            settings: { eco: false, toastV2: false },
             createdAt: Date.now(),
             updatedAt: Date.now(),
             lastSeen: Date.now()
@@ -497,6 +497,20 @@ class EmpireGame {
         return { ok: true, msg: 'Стрик ' + st.day + ' дней: ' + (rw.label || 'ok') };
     }
 
+    // Забрать награду за конкретный день стрика (как в кликере)
+    claimStreakDay(day) {
+        const st = this.data.streak;
+        if (!day || day < 1 || day > STREAK_REWARDS.length) return { ok: false, msg: 'Неверный день' };
+        if (day > st.day) return { ok: false, msg: '🔒 Сначала дойди до этого дня' };
+        if (st.claimed.includes(day)) return { ok: false, msg: '✔ Уже получено' };
+        if (day === st.day && !this.streakAvailable()) return { ok: false, msg: 'Награда уже забрана' };
+        const rw = STREAK_REWARDS[day - 1];
+        this.give(rw);
+        st.claimed.push(day);
+        this.markDirty();
+        return { ok: true, msg: 'День ' + day + ': ' + (rw.label || 'ok') };
+    }
+
     // Отслеживание дня: заход в новый день +1 к стрику, пропуск — сброс
     advanceStreakDay() {
         const st = this.data.streak;
@@ -504,7 +518,13 @@ class EmpireGame {
         if (st.last === today) return;
         const y = new Date(Date.now() - 864e5);
         const yk = y.getFullYear() + '-' + (y.getMonth() + 1) + '-' + y.getDate();
-        st.day = st.last === yk ? st.day + 1 : 1;
+        if (st.last === yk) {
+            st.day = st.day + 1;
+        } else {
+            // пропуск дня — стрик начинается заново, награды сбрасываются
+            st.day = 1;
+            st.claimed = [];
+        }
         st.last = today;
         if (st.day > STREAK_REWARDS.length) st.claimed = [];
         st.claimed = st.claimed.filter(d => d <= st.day);
