@@ -51,6 +51,10 @@ class EmpireUI {
         $('resultClose').addEventListener('click', () => $('resultModal').classList.remove('active'));
         $('offlineClose').addEventListener('click', () => $('offlineModal').classList.remove('active'));
 
+        // Выйти из аккаунта — как в clicker: сохраняем и чистим сессию
+        const logoutBtn = $('logoutBtn');
+        if (logoutBtn) logoutBtn.addEventListener('click', () => this.logout());
+
         // Эко-тумблер: сам lg-track биндит liquid-glass-toggle.js (как в оригинале),
         // сюда приходит только стандартный change скрытого чекбокса.
         $('performanceMode').addEventListener('change', (e) => this.setEco(e.target.checked));
@@ -61,9 +65,16 @@ class EmpireUI {
         $('nickSave').addEventListener('click', () => {
             const v = $('nickInput').value.trim();
             if (!v) return this.toast('Введите имя', 'error');
-            this.g.data.nick = v.slice(0, 18);
-            Storage.setNick(v.slice(0, 18));
+            // Ник игрока = логин аккаунта: при сохранении подтягиваем актуальный логин
+            const login = localStorage.getItem('currentUser');
+            if (login) {
+                if (v !== login) this.toast('Ник = логин аккаунта, он меняется на экране входа', 'info');
+                this.g.data.nick = String(login).slice(0, 18);
+            } else {
+                this.g.data.nick = v.slice(0, 18);
+            }
             this.g.markDirty(true);
+            this.renderSettings();
             this.toast('💾 Имя сохранено', 'success');
         });
 
@@ -119,6 +130,9 @@ class EmpireUI {
 
     // ---------- ТОСТЫ / ФЛОАТЕРЫ ----------
     toast(msg, type = 'info') {
+        // Работает и до старта игры (например, при ошибке подключения к базе):
+        // тогда просто используем обычный (не V2) вид.
+        if (!document.body) return;
         // Убираем прежние уведомления, чтобы под новым не оставалось старого.
         document.querySelectorAll('.toast-notification').forEach(t => t.remove());
         const useV2 = !!(this.g && this.g.data && this.g.data.settings && this.g.data.settings.toastV2);
@@ -683,11 +697,26 @@ class EmpireUI {
     confirmPrestige() {
         const g = this.g;
         const gain = g.prestigeGain();
-        if (!confirm(`Начать новую империю?\n\nСбросится: деньги, активы, титул.\nОстанется: ${g.data.crowns + gain} 👑, перки, сезон.\n\nПолучишь бонус +${Math.round((g.data.prestiges + 1) * 15)}% к доходу навсегда.`)) return;
-        const r = g.doPrestige();
-        if (!r.ok) return this.toast('❌ ' + r.msg, 'error');
-        this.toast(`🔄 Престиж ${r.rank}! +${r.crowns} 👑`, 'gold');
-        this.renderAll();
+        const msg = `Начать новую империю?\n\nСбросится: деньги, активы, титул.\nОстанется: ${g.data.crowns + gain} 👑, перки, сезон.\n\nПолучишь бонус +${Math.round((g.data.prestiges + 1) * 15)}% к доходу навсегда.`;
+        this.askConfirm('🔄 Престиж', msg, () => {
+            const r = g.doPrestige();
+            if (!r.ok) return this.toast('❌ ' + r.msg, 'error');
+            this.toast(`🔄 Престиж ${r.rank}! +${r.crowns} 👑`, 'gold');
+            this.renderAll();
+        });
+    }
+
+    // Модальное подтверждение вместо браузерного confirm()
+    askConfirm(title, text, onYes) {
+        $('confirmTitle').textContent = title;
+        $('confirmText').textContent = text;
+        const yes = $('confirmYes');
+        const no = $('confirmNo');
+        const modal = $('confirmModal');
+        // Обработчики вешаем один раз через onclick — повторный вызов их заменит
+        no.onclick = () => modal.classList.remove('active');
+        yes.onclick = () => { modal.classList.remove('active'); onYes(); };
+        modal.classList.add('active');
     }
 
     showOffline(money) {
@@ -695,6 +724,14 @@ class EmpireUI {
         $('offlineMoney').textContent = '+' + this.g.fmt(money);
         $('offlineTime').textContent = 'Пока тебя не было, управляющий принёс доход';
         $('offlineModal').classList.add('active');
+    }
+
+    // Выход из аккаунта: сохраняем прогресс в облако и возвращаемся на login.html
+    async logout() {
+        try { await this.g.flushNow(); } catch (e) { /* сеть недоступна — локальный кэш уже записан */ }
+        localStorage.removeItem('currentUser');
+        localStorage.removeItem('userId');
+        window.location.href = 'login.html';
     }
 }
 
@@ -723,7 +760,27 @@ class EmpireUI {
         onAchievements: (list) => list.forEach(a => ui.toast(`🏅 ${a.name}`, 'gold'))
     };
 
-    const offline = await game.start(game._uiHooks);
+    let offline = 0;
+    try {
+        offline = await game.start(game._uiHooks);
+    } catch (e) {
+        if (e && e.accountDeleted) {
+            // Аккаунт удалён из clicker — чистим сейвы и запись в топе, на экран входа
+            const uid = localStorage.getItem('userId');
+            if (uid) {
+                try { firebase.database().ref('saves/' + uid).remove(); } catch (err) { }
+                try { firebase.database().ref('top/' + uid).remove(); } catch (err) { }
+            }
+            localStorage.removeItem('currentUser');
+            localStorage.removeItem('userId');
+            window.location.href = 'login.html';
+            return;
+        }
+        // Игра только онлайн: без базы не стартуем — сообщаем тостом
+        console.error('❌ Не удалось загрузить профиль из базы:', e);
+        ui.toast('❌ Не удалось подключиться к серверу. Проверьте интернет и обновите страницу', 'error');
+        return;
+    }
 
     // Eco — через body class + оригинальный тумблер, как в кликере
     if (game.data.settings.eco) {
@@ -739,6 +796,9 @@ class EmpireUI {
     game.advanceStreakDay();
     ui.renderAll();
     ui.showOffline(offline);
+
+    // Первый запуск аккаунта в империи — создаём облачный слот сразу
+    if (!game._fromCloud) game.markDirty(true);
 
     console.log('%c💎 Dilic Empire запущен', 'color:#ffd700;font-weight:bold;font-size:14px');
 })();

@@ -144,6 +144,33 @@ const EmpireAuth = {
     }
 };
 
+// ============================================================
+//  TOAST V2 — как в игре: liquid glass уведомление снизу по центру.
+//  На экране входа настроек нет, поэтому V2 включён всегда.
+// ============================================================
+function showToast(message, type = 'error') {
+    document.querySelectorAll('.toast-notification').forEach(t => t.remove());
+    const el = document.createElement('div');
+    el.className = 'toast-notification ' + type + ' toast-v2';
+    el.innerHTML = message;
+    document.body.appendChild(el);
+    setTimeout(() => el.classList.add('show'), 10);
+    // V2: стартует узкой «капелькой» и растекается от центра в обе стороны.
+    el.style.transform = 'translateX(-50%) translateY(100px) scaleX(0.08)';
+    requestAnimationFrame(() => {
+        el.style.transition = 'transform 0.65s cubic-bezier(0.22, 1.2, 0.36, 1)';
+        el.style.transform = 'translateX(-50%) translateY(0) scaleX(1)';
+    });
+    setTimeout(() => {
+        // Уход: не сжимаемся обратно — просто уезжаем вниз.
+        el.style.transition = 'transform 0.3s ease-in, opacity 0.3s ease-in';
+        el.style.transform = 'translateX(-50%) translateY(100px) scaleX(1)';
+        el.style.opacity = '0';
+        el.classList.remove('show');
+        setTimeout(() => el.remove(), 400);
+    }, 3000);
+}
+
 // ---------- Обвязка экрана входа ----------
 document.addEventListener('DOMContentLoaded', () => {
     // Уже вошли — сразу в игру (как в clicker register.js)
@@ -154,15 +181,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const loginForm = document.getElementById('loginForm');
     const loginBtn = document.getElementById('loginBtn');
-    const errorEl = document.getElementById('authError');
 
     loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const username = document.getElementById('loginUsername').value.trim();
         const password = document.getElementById('loginPassword').value;
-        errorEl.textContent = '';
 
-        if (!username) { errorEl.textContent = '❌ Введите логин'; return; }
+        if (!username) { showToast('❌ Введите логин'); return; }
 
         loginBtn.disabled = true;
         const originalText = loginBtn.textContent;
@@ -173,11 +198,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (result.success) {
                 window.location.href = 'index.html';
             } else {
-                errorEl.textContent = '❌ ' + result.message;
+                showToast('❌ ' + result.message);
             }
         } catch (err) {
             const reason = (err && (err.message || err.code)) ? (err.message || err.code) : String(err);
-            errorEl.textContent = '❌ Ошибка при входе: ' + reason;
+            showToast('❌ Ошибка при входе: ' + reason);
         } finally {
             loginBtn.disabled = false;
             loginBtn.textContent = originalText;

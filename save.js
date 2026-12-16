@@ -58,7 +58,7 @@ const Storage = {
         }
     },
 
-    // ---- удалённый слой (необязательный) ----
+    // ---- удалённый слой (игра только онлайн) ----
     remoteReady() {
         return !!(window.REMOTE_ENABLED && window.firebase && firebase.apps.length);
     },
@@ -67,18 +67,34 @@ const Storage = {
         return 'saves/' + this.getUserId();
     },
 
-    async loadRemote(timeoutMs = 4000) {
-        if (!this.remoteReady()) return null;
+    // Аккаунт существует? Если пользователь удалён из clicker —
+    // его сейвы и запись в топе не должны никуда писаться.
+    async accountExists(userId) {
         try {
-            const ref = firebase.database().ref(this.remotePath());
-            const snap = await this.withTimeout(ref.once('value'), timeoutMs);
-            this.online = true;
-            return snap && snap.val() ? snap.val() : null;
+            const data = await this.restGet('/users/' + userId + '.json', 8000);
+            return !!(data && typeof data === 'object');
         } catch (e) {
-            console.warn('☁️ База недоступна, играем локально', e && e.code);
-            this.online = false;
-            return null;
+            // Сеть недоступна — не считаем аккаунт удалённым, чтобы не ломать игру
+            console.warn('Не удалось проверить аккаунт:', e && e.message);
+            return true;
         }
+    },
+
+    async restGet(path, ms) {
+        const base = String((typeof firebaseConfig !== 'undefined' && firebaseConfig.databaseURL) ||
+            'https://dilic-clicker-default-rtdb.europe-west1.firebasedatabase.app').replace(/\/+$/, '');
+        const res = await this.withTimeout(fetch(base + path, { cache: 'no-store' }), ms);
+        if (!res.ok) throw new Error('сервер ответил ' + res.status);
+        const text = await res.text();
+        return text ? JSON.parse(text) : null;
+    },
+
+    async loadRemote(timeoutMs = 15000) {
+        if (!this.remoteReady()) throw new Error('база не подключена');
+        const ref = firebase.database().ref(this.remotePath());
+        const snap = await this.withTimeout(ref.once('value'), timeoutMs);
+        this.online = true;
+        return snap && snap.val() ? snap.val() : null;
     },
 
     async pushRemote(data) {
@@ -103,12 +119,26 @@ const Storage = {
         } catch (e) { return false; }
     },
 
+    // Топ без удалённых аккаунтов: записи, у которых нет пользователя в clicker,
+    // показываем не будем (и чистим из базы, если можем).
     async readLeaderboard(limit = 100) {
         if (!this.remoteReady()) return null;
         try {
             const snap = await firebase.database().ref('top')
                 .orderByChild('netWorth').limitToLast(limit).once('value');
-            return snap && snap.val() ? Object.entries(snap.val()) : [];
+            const rows = snap && snap.val() ? Object.entries(snap.val()) : [];
+
+            // Список живых аккаунтов — одним запросом, без обхода по одному
+            const ids = await this.restGet('/users.json?shallow=true', 10000);
+            const aliveIds = new Set(ids && typeof ids === 'object' ? Object.keys(ids) : []);
+            if (aliveIds.size === 0) return rows; // база не отдала список — не рискуем чистить
+
+            const alive = [];
+            for (const [id, v] of rows) {
+                if (aliveIds.has(id)) alive.push([id, v]);
+                else firebase.database().ref('top/' + id).remove().catch(() => { });
+            }
+            return alive;
         } catch (e) { return null; }
     },
 

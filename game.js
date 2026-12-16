@@ -55,16 +55,26 @@ class EmpireGame {
     // ---------- ЗАПУСК ----------
     async start(hooks) {
         this._uiHooks = hooks || {};
-        const local = Storage.readLocal();
-        const remote = await Storage.loadRemote();
 
-        // Берём более свежий слот — база может быть впереди (другое устройство)
-        let base = local;
-        if (remote && (!local || (remote.updatedAt || 0) > (local.updatedAt || 0) + 4000)) {
-            base = remote;
-            this._fromCloud = true;
+        // Аккаунт должен существовать: если пользователь удалён из clicker —
+        // его сейвы и запись в топ не нужны, выходим на экран входа.
+        const userId = Storage.getUserId();
+        if (!(await Storage.accountExists(userId))) {
+            const err = new Error('account-deleted');
+            err.accountDeleted = true;
+            throw err;
         }
-        this.data = this.migrate(Object.assign(this.fresh(), base || {}));
+
+        // Игра только онлайн: облачный слот — единственный источник истины.
+        // Локальный кэш не используется, чтобы на новом устройстве нельзя было
+        // играть без входа под аккаунтом.
+        const remote = await Storage.loadRemote();
+        this.data = this.migrate(Object.assign(this.fresh(), remote || {}));
+
+        // Ник игрока = логин аккаунта (как в clicker): каждый вход подтягивает
+        // актуальный логин, даже если в слоте остался старый ник.
+        const login = localStorage.getItem('currentUser');
+        if (login) this.data.nick = String(login).slice(0, 18);
 
         const offline = this.applyOffline();
         this.scheduleEvent();
@@ -611,11 +621,20 @@ class EmpireGame {
         document.addEventListener('visibilitychange', () => { if (document.hidden) this.flush(); });
     }
 
+    // Игра онлайн: прогресс уходит в облако. localStorage — только кэш
+    // для быстрого показа, без него игра не запускается.
     flush() {
-        if (!this._savePending) { Storage.writeLocal(this.data); return; }
         this._savePending = false;
         Storage.writeLocal(this.data);
         Storage.pushRemote(this.data);
+    }
+
+    // Немедленно сохраняем в облако (перед выходом из аккаунта)
+    async flushNow() {
+        clearTimeout(this._saveTimer);
+        this._savePending = false;
+        Storage.writeLocal(this.data);
+        return Storage.pushRemote(this.data);
     }
 
     pushLeaderboard() {
