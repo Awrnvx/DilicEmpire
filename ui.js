@@ -22,6 +22,18 @@ class EmpireUI {
         document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
             btn.addEventListener('click', () => this.openTab(btn.dataset.tab));
         });
+
+        // Кнопка ◀/▶ — скрывает и показывает ссылки навигации (как в кликере)
+        const navToggleBtn = $('navToggleBtn');
+        const navLinks = document.querySelector('.nav-links');
+        if (navToggleBtn && navLinks) {
+            navToggleBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                navLinks.classList.toggle('hidden');
+                const icon = navToggleBtn.querySelector('.toggle-icon');
+                if (icon) icon.textContent = navLinks.classList.contains('hidden') ? '▶' : '◀';
+            });
+        }
     }
 
     openTab(name) {
@@ -47,6 +59,21 @@ class EmpireUI {
         });
 
         $('prestigeBtn').addEventListener('click', () => this.confirmPrestige());
+
+        // Клик по нику в навбаре — модалка престижа (как в кликере по нику в профиле)
+        const nickEl = $('usernameDisplay');
+        if (nickEl) nickEl.addEventListener('click', () => this.openPrestigeModal());
+        const prestigeModal = $('prestigeModal');
+        if (prestigeModal) {
+            const overlay = prestigeModal.querySelector('.prestige-modal-overlay');
+            const closeBtn = $('prestigeModalClose');
+            if (overlay) overlay.addEventListener('click', () => this.closePrestigeModal());
+            if (closeBtn) closeBtn.addEventListener('click', () => this.closePrestigeModal());
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && prestigeModal.classList.contains('active')) this.closePrestigeModal();
+            });
+        }
+
         $('topRefresh').addEventListener('click', () => this.loadTop(true));
         $('resultClose').addEventListener('click', () => $('resultModal').classList.remove('active'));
         $('offlineClose').addEventListener('click', () => $('offlineModal').classList.remove('active'));
@@ -186,6 +213,7 @@ class EmpireUI {
         const gross = g.grossIncome(), exp = g.expenses(), net = gross - exp;
 
         this.set('money', g.fmt(d.money));
+        this.set('usernameDisplay', d.nick || localStorage.getItem('currentUser') || 'Игрок');
         this.set('crowns', d.crowns);
         this.set('shares', d.shares);
         this.set('heroNet', g.fmt(worth));
@@ -197,20 +225,14 @@ class EmpireUI {
         this.set('miniEvents', d.stats.eventsSeen);
         this.set('miniEarned', g.fmt(d.stats.earned));
 
-        // доход/сек в шапке (как в прошлой версии)
-        this.set('moneyRate', (net >= 0 ? '+' : '') + g.fmt(net) + '/сек');
-        const mr = $('moneyRate');
-        if (mr) mr.classList.toggle('neg', net < 0);
+        // доход/сек в шапке убран — остался только в блоке «Твоя империя»
         const fn = $('flowNet');
         if (fn) { fn.classList.toggle('pos', net >= 0); fn.classList.toggle('neg', net < 0); }
 
-        // титул в шапке
+        // титул в шапке (только название, без «до следующего»)
         const info = g.rankInfo(d.rank), next = g.nextRank();
         this.set('rankIcon', info.icon);
         this.set('rankName', info.name);
-        this.set('rankSub', next
-            ? 'до «' + next.name + '»: ' + g.fmt(Math.max(0, next.min - worth))
-            : 'Ты вершина империи');
 
         this.set('progNow', info.name);
         this.set('progNext', next ? '→ ' + next.name : 'MAX');
@@ -255,6 +277,13 @@ class EmpireUI {
         $('prestigeGain').textContent = can ? 'Получишь: +' + g.prestigeGain() + ' 👑' : '';
         const pb = $('prestigeBtn');
         if (pb.disabled !== !can) pb.disabled = !can;
+
+        // если модалка престижа открыта — обновляем её состояние без лишних перерисовок
+        const pm = $('prestigeModal');
+        if (pm && pm.classList.contains('active')) {
+            const sig = (can ? '1' : '0') + '|' + g.fmt(worth) + '|' + d.prestiges;
+            if (sig !== this._prestigeSig) this.renderPrestigeModal();
+        }
 
         this.updateAffordability();
         g.checkAchievements();
@@ -704,6 +733,52 @@ class EmpireUI {
             this.toast(`🔄 Престиж ${r.rank}! +${r.crowns} 👑`, 'gold');
             this.renderAll();
         });
+    }
+
+    // ---------- МОДАЛКА ПРЕСТИЖА (как в кликере) ----------
+    openPrestigeModal() {
+        const modal = $('prestigeModal');
+        if (!modal) return;
+        this._prestigeSig = null;
+        this.renderPrestigeModal();
+        modal.classList.add('active');
+    }
+
+    closePrestigeModal() {
+        const modal = $('prestigeModal');
+        if (modal) modal.classList.remove('active');
+    }
+
+    renderPrestigeModal() {
+        const g = this.g, d = g.data;
+        const el = $('prestigeModalBody');
+        if (!el) return;
+        const rank = d.prestiges || 0;
+        const bonus = Math.round(rank * 15);
+        const ready = g.canPrestige();
+        const worth = g.netWorth();
+        const coin = '<img src="assets/dilick-clean.png" class="prestige-cost-coin" alt="">';
+        const costHtml = `${g.fmt(g.PRESTIGE_MIN)} ${coin}`;
+        el.innerHTML = `
+            <div class="prestige-rank-info">Текущий ранг: <strong>Ранг ${rank}</strong></div>
+            <div class="prestige-bonus">${rank > 0 ? `Постоянный бонус: <strong>+${bonus}%</strong> к доходу навсегда` : 'Ещё нет престижа'}</div>
+            <div class="prestige-note">Сбросить деньги, активы и титул, чтобы получить <strong>+15%</strong> к доходу навсегда. Короны, перки, сезон и достижения останутся.</div>
+            <button class="prestige-do-btn liquid-glass ${ready ? '' : 'locked'}" id="doPrestigeBtn" ${ready ? '' : 'disabled'}>
+                ${ready ? `СОВЕРШИТЬ ЗА ${costHtml}` : `Нужно ${costHtml} (сейчас ${g.fmt(worth)} ${coin})`}
+            </button>
+        `;
+        this._prestigeSig = (ready ? '1' : '0') + '|' + g.fmt(worth) + '|' + rank;
+        const btn = $('doPrestigeBtn');
+        if (btn && ready) btn.addEventListener('click', () => this.doPrestige());
+    }
+
+    doPrestige() {
+        const g = this.g;
+        const r = g.doPrestige();
+        if (!r.ok) return this.toast('❌ ' + r.msg, 'error');
+        this.toast(`🔄 Престиж ${r.rank}! +${r.crowns} 👑`, 'gold');
+        this.closePrestigeModal();
+        this.renderAll();
     }
 
     // Модальное подтверждение вместо браузерного confirm()

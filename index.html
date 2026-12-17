@@ -17,38 +17,44 @@
 
         <!-- ========== НАВБАР — как в кликере ========== -->
         <nav class="glass-nav liquid-glass">
+            <button class="nav-toggle-btn liquid-glass" id="navToggleBtn"><span class="toggle-icon">◀</span></button>
             <div class="rank-badge liquid-glass" id="rankBadge" title="Твой титул">
                 <span class="rank-icon" id="rankIcon">🗑️</span>
                 <div class="rank-meta">
                     <div class="rank-name" id="rankName">Бомж</div>
-                    <div class="rank-sub" id="rankSub">загрузка…</div>
                 </div>
             </div>
             <div class="nav-links">
-                <button class="nav-btn liquid-glass active" data-tab="empire"><span class="nav-text">🏙️
+                <button class="nav-btn liquid-glass active" data-tab="empire"><span class="nav-text">
                         Империя</span></button>
-                <button class="nav-btn liquid-glass" data-tab="assets"><span class="nav-text">🏪 Активы</span></button>
-                <button class="nav-btn liquid-glass" data-tab="jobs"><span class="nav-text">⏱️ Работа</span></button>
-                <button class="nav-btn liquid-glass" data-tab="perks"><span class="nav-text">👑 Перки</span></button>
-                <button class="nav-btn liquid-glass" data-tab="season"><span class="nav-text">🎫 Сезон</span></button>
-                <button class="nav-btn liquid-glass" data-tab="top"><span class="nav-text">🏆 Топ</span></button>
-                <button class="nav-btn liquid-glass" data-tab="settings"><span class="nav-text">⚙️
+                <button class="nav-btn liquid-glass" data-tab="assets"><span class="nav-text">Активы</span></button>
+                <button class="nav-btn liquid-glass" data-tab="jobs"><span class="nav-text">Работа</span></button>
+                <button class="nav-btn liquid-glass" data-tab="perks"><span class="nav-text">Перки</span></button>
+                <button class="nav-btn liquid-glass" data-tab="season"><span class="nav-text">Сезон</span></button>
+                <button class="nav-btn liquid-glass" data-tab="top"><span class="nav-text">Топ</span></button>
+                <button class="nav-btn liquid-glass" data-tab="settings"><span class="nav-text">
                         Настройки</span></button>
             </div>
             <div class="user-info">
-                <button id="logoutBtn" class="glass-btn small liquid-glass">Выйти</button>
-                <div class="currency liquid-glass">
-                    <img src="assets/dilick-clean.png" alt="Dilic" class="currency-icon">
-                    <div class="cur-col">
-                        <span class="cur-val" id="money">0</span>
-                        <span class="cur-rate" id="moneyRate">+0/сек</span>
+                <div class="user-info-top">
+                    <button id="logoutBtn" class="glass-btn small liquid-glass">Выйти</button>
+                </div>
+                <div class="user-info-bottom">
+                    <span class="user-name-wrap">
+                        <span id="usernameDisplay" class="prestige-trigger" title="Престиж"></span>
+                    </span>
+                    <div class="currency liquid-glass">
+                        <img src="assets/dilick-clean.png" alt="Dilic" class="currency-icon">
+                        <div class="cur-col">
+                            <span class="cur-val" id="money">0</span>
+                        </div>
                     </div>
-                </div>
-                <div class="dilic liquid-glass">
-                    <span class="cur-val" id="crowns">0</span> 👑
-                </div>
-                <div class="dilic liquid-glass">
-                    <span class="cur-val" id="shares">0</span> 📈
+                    <div class="dilic liquid-glass">
+                        <span class="cur-val" id="crowns">0</span> 👑
+                    </div>
+                    <div class="dilic liquid-glass">
+                        <span class="cur-val" id="shares">0</span> 📈
+                    </div>
                 </div>
             </div>
         </nav>
@@ -315,6 +321,19 @@
             <div class="offline-modal-text" id="offlineTime">Пока тебя не было, управляющий принёс доход</div>
             <div class="offline-modal-amount"><span id="offlineMoney">0</span> ₽</div>
             <button class="offline-claim-btn liquid-glass" id="offlineClose">ЗАБРАТЬ</button>
+        </div>
+    </div>
+
+    <!-- Престиж модалка (открывается по клику на ник в навбаре) -->
+    <div class="prestige-modal" id="prestigeModal">
+        <div class="prestige-modal-overlay"></div>
+        <div class="prestige-modal-content glass-card liquid-glass">
+            <button class="prestige-modal-close" id="prestigeModalClose">&times;</button>
+            <div class="prestige-modal-header">
+                <span class="prestige-modal-icon">★</span>
+                <h2 class="section-title">Престиж</h2>
+            </div>
+            <div class="prestige-modal-body" id="prestigeModalBody"></div>
         </div>
     </div>
 

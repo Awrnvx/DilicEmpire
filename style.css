@@ -98,8 +98,9 @@ body {
     border: 0.5px solid rgba(255, 255, 255, 0.12);
     padding: 12px 22px;
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-start;
     align-items: center;
+    gap: 10px;
     position: sticky;
     top: 12px;
     width: calc(100% - 20px);
@@ -125,16 +126,71 @@ body {
     position: relative;
     z-index: 2;
     flex-wrap: wrap;
+    transition: all 0.3s ease;
+    /* Кнопки по центру, титул остаётся у стрелки, валюты справа */
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.nav-links.hidden {
+    display: none !important;
+}
+
+/* Когда кнопки скрыты, ник/валюты остаются прижатыми к правому краю,
+   а не уезжают к титулу */
+.nav-links.hidden+.user-info {
+    margin-left: auto;
+}
+
+/* ===== КНОПКА СКРЫТИЯ НАВИГАЦИИ (как в кликере) ===== */
+.nav-toggle-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: white;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    transition: all 0.2s ease;
+    margin-right: 0;
+    backdrop-filter: blur(10px) saturate(180%);
+    -webkit-backdrop-filter: blur(10px) saturate(180%);
+    box-shadow:
+        0 4px 8px -4px rgba(0, 0, 0, 0.2),
+        0 0 0 0.5px rgba(255, 255, 255, 0.1) inset;
+    z-index: 3;
+    flex-shrink: 0;
+}
+
+.nav-toggle-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow:
+        0 6px 12px -6px rgba(0, 0, 0, 0.3),
+        0 0 0 0.5px rgba(255, 255, 255, 0.15) inset;
+}
+
+.nav-toggle-btn:active {
+    background: rgba(255, 255, 255, 0.1);
+    transform: scale(0.95);
+}
+
+.nav-toggle-btn .toggle-icon {
+    transition: transform 0.3s ease;
 }
 
 .nav-btn {
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.1);
     color: white;
-    padding: 10px 18px;
+    padding: 10px 22px;
     border-radius: 30px;
     cursor: pointer;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 500;
     letter-spacing: 0.3px;
     transition: all 0.15s ease;
@@ -174,11 +230,35 @@ body {
 /* ===== ВАЛЮТНЫЕ ПИЛЛЫ ===== */
 .user-info {
     display: flex;
-    gap: 10px;
+    gap: 15px;
     align-items: center;
     position: relative;
     z-index: 2;
     flex-shrink: 0;
+    color: white;
+    font-size: 16px;
+    font-weight: 500;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* На ПК скрываем лишние структуры — как в кликере */
+.user-info-top,
+.user-info-bottom {
+    display: contents;
+}
+
+/* Ник игрока в навбаре (как в кликере — наследует 16px от .user-info) */
+#usernameDisplay {
+    color: white !important;
+    font-weight: 600;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.user-name-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
 }
 
 .currency,
@@ -192,47 +272,55 @@ body {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 14px;
-    font-weight: 600;
     box-shadow:
         0 4px 8px -4px rgba(0, 0, 0, 0.2),
         0 0 0 0.5px rgba(255, 255, 255, 0.05) inset;
 }
 
 .currency-icon {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
     object-fit: cover;
     flex: 0 0 auto;
     vertical-align: middle;
 }
 
+/* Титул в шапке — оформлен как кнопки навигации (тот же размер и стиль) */
 .rank-badge {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 5px 14px 5px 6px;
+    padding: 5px 16px 5px 5px;
     border-radius: 30px;
-    background: rgba(0, 0, 0, 0.2);
-    backdrop-filter: blur(10px) saturate(180%);
-    -webkit-backdrop-filter: blur(10px) saturate(180%);
-    border: 0.5px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(8px) saturate(180%);
+    -webkit-backdrop-filter: blur(8px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     box-shadow:
         0 4px 8px -4px rgba(0, 0, 0, 0.2),
-        0 0 0 0.5px rgba(255, 255, 255, 0.05) inset;
+        0 0 0 0.5px rgba(255, 255, 255, 0.1) inset;
     position: relative;
     z-index: 2;
     flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.rank-badge:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.15);
+    box-shadow:
+        0 6px 12px -6px rgba(0, 0, 0, 0.3),
+        0 0 0 0.5px rgba(255, 255, 255, 0.15) inset;
 }
 
 .rank-icon {
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
     flex: 0 0 auto;
     display: grid;
     place-items: center;
-    font-size: 19px;
+    font-size: 16px;
     border-radius: 50%;
     background: rgba(0, 0, 0, 0.25);
     border: 0.5px solid rgba(255, 255, 255, 0.1);
@@ -244,27 +332,14 @@ body {
 }
 
 .rank-name {
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
     color: white;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-
-.rank-name {
-    font-size: 13px;
-    font-weight: 700;
-    color: white;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.rank-sub {
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.55);
-    white-space: nowrap;
 }
 
 .cur-col {
@@ -275,18 +350,8 @@ body {
 }
 
 .cur-val {
-    font-size: 14px;
-    font-weight: 700;
-}
-
-.cur-rate {
-    font-size: 11px;
+    font-size: 16px;
     font-weight: 600;
-    color: #4CAF50;
-}
-
-.cur-rate.neg {
-    color: #f44336;
 }
 
 /* ===== КОНТЕНТ ===== */
@@ -566,6 +631,39 @@ body.auth-locked .game-container {
 .glass-btn.small {
     padding: 6px 16px;
     font-size: 14px;
+}
+
+/* ===== КНОПКА ВЫХОДА (как в кликере) ===== */
+#logoutBtn {
+    margin: 0;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: white !important;
+    padding: 8px 18px;
+    border-radius: 30px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    backdrop-filter: blur(8px) saturate(180%);
+    -webkit-backdrop-filter: blur(8px) saturate(180%);
+    transition: all 0.15s ease;
+    box-shadow:
+        0 4px 8px -4px rgba(0, 0, 0, 0.2),
+        0 0 0 0.5px rgba(255, 255, 255, 0.1) inset;
+}
+
+#logoutBtn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow:
+        0 6px 12px -6px rgba(0, 0, 0, 0.3),
+        0 0 0 0.5px rgba(255, 255, 255, 0.15) inset;
+    transform: translateY(-1px);
+}
+
+#logoutBtn:active {
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateY(1px);
 }
 
 /* ===== STATS PANEL ===== */
@@ -2948,6 +3046,8 @@ body.no-liquid-animations .season-tier-claim-btn {
 @media (max-width: 768px) {
     .glass-nav {
         flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 0;
         padding: 10px;
         top: 8px;
         width: calc(100% - 16px);
@@ -2955,30 +3055,58 @@ body.no-liquid-animations .season-tier-claim-btn {
         border-radius: 20px;
     }
 
+    /* Кнопка ◀ видна слева, как в кликере */
+    .nav-toggle-btn {
+        order: 0;
+        display: flex !important;
+        margin-right: 0;
+    }
+
     .user-info {
-        order: 1;
-        flex: 1;
+        order: 2;
+        flex: 0 1 auto;
+        margin-left: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 5px;
+    }
+
+    .user-info-top {
+        width: auto;
+        display: flex;
         justify-content: flex-end;
-        gap: 8px;
+        align-items: center;
+    }
+
+    .user-info-bottom {
+        display: flex;
+        gap: 10px;
+        align-items: center;
     }
 
     .nav-links {
-        order: 2;
+        order: 3;
         width: 100%;
         justify-content: center;
-        gap: 6px;
-        margin-top: 8px;
+        gap: 8px;
+        margin-top: 10px;
     }
 
     .nav-btn {
         width: 50px;
         height: 50px;
-        padding: 0;
+        padding: 0 !important;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 50%;
-        font-size: 22px;
+        border-radius: 50% !important;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        font-size: 24px;
+        margin: 0;
+        text-align: center;
+        line-height: 1;
     }
 
     .nav-btn .nav-text {
@@ -2991,7 +3119,7 @@ body.no-liquid-animations .season-tier-claim-btn {
         justify-content: center;
         width: 100%;
         height: 100%;
-        font-size: 22px;
+        font-size: 24px;
     }
 
     .nav-btn[data-tab="empire"]::before {
@@ -3071,20 +3199,20 @@ body.no-liquid-animations .season-tier-claim-btn {
         grid-template-columns: repeat(2, 1fr);
     }
 
-    /* Шапка: титул слева вверху, валюты справа, подписи скрываем */
+    /* Шапка: кнопка ◀, титул вплотную к ней, ник/валюты справа */
     .rank-badge {
-        order: 0;
-        flex: 1;
+        order: 1;
+        flex: 0 1 auto;
         min-width: 0;
         max-width: 45%;
         justify-content: flex-start;
         padding: 4px 10px 4px 4px;
         gap: 6px;
+        margin-left: 6px;
     }
 
     .rank-meta {
         min-width: 0;
-        flex: 1;
     }
 
     .rank-icon {
@@ -3094,12 +3222,8 @@ body.no-liquid-animations .season-tier-claim-btn {
     }
 
     .rank-name {
-        font-size: 12px;
+        font-size: 15px;
         max-width: 100%;
-    }
-
-    .rank-sub {
-        display: none;
     }
 
     .hero-flow {
@@ -3149,4 +3273,209 @@ body.no-liquid-animations .season-tier-claim-btn {
         padding: 5px 9px;
         font-size: 12px;
     }
+}
+
+/* ============================================================
+   КНОПКИ: курсор, наведение и нажатие — как в Dilic Clicker
+   (в кликере этот блок идёт в конце style.css и перекрывает
+   transition у кнопок: нажатие = scale(0.95))
+   ============================================================ */
+.nav-btn,
+.glass-btn,
+.qty-btn,
+.opt-btn,
+.nav-toggle-btn,
+.settings-save-btn,
+.settings-warning-btn,
+.settings-danger-btn,
+.offline-claim-btn,
+.premium-btn,
+.weekly-tier-claim-btn,
+.season-tier-claim-btn,
+.season-scroll-btn,
+.weekly-streak-scroll-btn {
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.1s ease;
+}
+
+.nav-btn:active,
+.glass-btn:active,
+.qty-btn:active,
+.opt-btn:active,
+.nav-toggle-btn:active,
+.settings-save-btn:active,
+.settings-warning-btn:active,
+.settings-danger-btn:active,
+.offline-claim-btn:active,
+.premium-btn:active,
+.weekly-tier-claim-btn:active,
+.season-tier-claim-btn:active,
+.season-scroll-btn:active,
+.weekly-streak-scroll-btn:active {
+    transform: scale(0.95);
+}
+
+/* Убираем подсветку нажатия на тач-экранах — как в кликере */
+button,
+.glass-btn,
+.nav-btn,
+.qty-btn,
+.opt-btn,
+.nav-toggle-btn,
+.auth-btn,
+.auth-tab {
+    -webkit-tap-highlight-color: transparent !important;
+    tap-highlight-color: transparent !important;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
+}
+
+*:active {
+    -webkit-tap-highlight-color: transparent !important;
+    tap-highlight-color: transparent !important;
+}
+
+/* ============================================================
+   МОДАЛКА ПРЕСТИЖА — точный порт из Dilic Clicker
+   Открывается по клику на ник в навбаре.
+   ============================================================ */
+.prestige-trigger {
+    cursor: pointer;
+}
+
+.prestige-trigger:hover {
+    text-shadow: 0 0 12px rgba(224, 64, 251, 0.6);
+}
+
+.prestige-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.prestige-modal.active {
+    display: flex;
+}
+
+.prestige-modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+.prestige-modal-content {
+    position: relative;
+    max-width: 420px;
+    width: 100%;
+    padding: 24px 22px;
+    background: rgba(20, 16, 40, 0.85);
+    border: 0.5px solid rgba(224, 64, 251, 0.3);
+    border-radius: 28px;
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.7), 0 0 40px rgba(224, 64, 251, 0.15);
+    animation: prestigeModalIn 0.25s ease;
+}
+
+.prestige-modal-close {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    background: none;
+    border: none;
+    font-size: 1.8rem;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.5);
+    cursor: pointer;
+    padding: 4px 8px;
+    transition: color 0.15s ease;
+}
+
+.prestige-modal-close:hover {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.prestige-modal-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.prestige-modal-header .section-title {
+    margin: 0;
+    text-align: left;
+}
+
+.prestige-modal-icon {
+    font-size: 2rem;
+}
+
+.prestige-modal-body .prestige-rank-info {
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.7);
+    margin-bottom: 8px;
+}
+
+.prestige-modal-body .prestige-rank-info strong {
+    color: #e040fb;
+}
+
+.prestige-bonus {
+    font-size: 0.95rem;
+    color: #e1bee7;
+    margin-bottom: 6px;
+}
+
+.prestige-bonus strong {
+    color: #e040fb;
+}
+
+.prestige-note {
+    font-size: 0.82rem;
+    color: rgba(255, 255, 255, 0.5);
+    line-height: 1.45;
+    margin-bottom: 12px;
+}
+
+.prestige-do-btn {
+    width: 100%;
+    padding: 10px;
+    border-radius: 20px;
+    border: 1px solid #e040fb;
+    background: linear-gradient(145deg, rgba(224, 64, 251, 0.22), rgba(156, 39, 176, 0.15));
+    color: #e040fb;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.15s ease;
+}
+
+.prestige-do-btn:hover {
+    background: linear-gradient(145deg, rgba(224, 64, 251, 0.4), rgba(156, 39, 176, 0.3));
+    transform: translateY(-1px);
+}
+
+.prestige-do-btn:active {
+    transform: translateY(1px);
+}
+
+.prestige-do-btn.locked {
+    opacity: 0.45;
+    pointer-events: none;
+    border-color: rgba(255, 255, 255, 0.15);
+    color: rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.prestige-cost-coin {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    vertical-align: -3px;
 }
