@@ -882,28 +882,6 @@ body.auth-locked .game-container {
     margin-top: 6px;
 }
 
-/* ===== ПРЕСТИЖ ===== */
-.prestige-head {
-    font-size: 20px;
-    font-weight: 600;
-    margin-bottom: 10px;
-    color: #ffd700;
-}
-
-.prestige-text {
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.6);
-    line-height: 1.5;
-}
-
-.prestige-gain {
-    font-size: 16px;
-    font-weight: 700;
-    color: #ffd700;
-    margin: 10px 0;
-    min-height: 20px;
-}
-
 /* ===== ВЫБОР КОЛИЧЕСТВА ===== */
 .buy-qty {
     display: flex;
@@ -3062,31 +3040,62 @@ body.no-liquid-animations .season-tier-claim-btn {
         margin-right: 0;
     }
 
+    /* Шапка на мобилке: строка 1 — ◀, титул, «Выйти»; строка 2 — ник и валюты */
     .user-info {
-        order: 2;
-        flex: 0 1 auto;
-        margin-left: auto;
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 5px;
+        display: contents;
     }
 
     .user-info-top {
-        width: auto;
+        order: 2;
+        margin-left: auto;
         display: flex;
         justify-content: flex-end;
         align-items: center;
     }
 
     .user-info-bottom {
+        order: 4;
+        width: 100%;
         display: flex;
-        gap: 10px;
+        justify-content: flex-end;
+        gap: 8px;
         align-items: center;
+        margin-top: 8px;
+    }
+
+    /* Ник стоит вплотную к валютам, как и раньше */
+    .user-info-bottom .user-name-wrap {
+        min-width: 0;
+        overflow: hidden;
+        flex: 0 1 auto;
+    }
+
+    #usernameDisplay {
+        font-size: 15px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+    }
+
+    .user-info-bottom .currency,
+    .user-info-bottom .dilic {
+        padding: 5px 10px;
+        font-size: 14px;
+        flex-shrink: 0;
+    }
+
+    .user-info-bottom .cur-val {
+        font-size: 14px;
+    }
+
+    .user-info-bottom .currency-icon {
+        width: 18px;
+        height: 18px;
     }
 
     .nav-links {
-        order: 3;
+        order: 5;
         width: 100%;
         justify-content: center;
         gap: 8px;
@@ -3173,6 +3182,42 @@ body.no-liquid-animations .season-tier-claim-btn {
     .section-title {
         font-size: 24px;
         margin: 15px 0;
+    }
+
+    /* Настройки: одна колонка, без горизонтального переполнения */
+    .settings-container {
+        padding: 0;
+    }
+
+    .settings-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-top: 15px;
+        padding: 0;
+    }
+
+    .settings-card {
+        padding: 15px;
+        margin: 0;
+    }
+
+    .settings-card h3 {
+        font-size: 18px;
+        margin-bottom: 15px;
+    }
+
+    .settings-field {
+        margin-bottom: 15px;
+    }
+
+    .settings-input-group {
+        gap: 8px;
+    }
+
+    .settings-input-group .settings-save-btn {
+        min-width: 0;
+        padding: 0 14px;
+        font-size: 13px;
     }
 
     .stats {
@@ -3273,6 +3318,29 @@ body.no-liquid-animations .season-tier-claim-btn {
         padding: 5px 9px;
         font-size: 12px;
     }
+
+    .user-info-bottom {
+        gap: 5px;
+    }
+
+    .user-info-bottom .currency,
+    .user-info-bottom .dilic {
+        padding: 5px 8px;
+        font-size: 12px;
+    }
+
+    .user-info-bottom .cur-val {
+        font-size: 12px;
+    }
+
+    .user-info-bottom .currency-icon {
+        width: 16px;
+        height: 16px;
+    }
+
+    #usernameDisplay {
+        font-size: 14px;
+    }
 }
 
 /* ============================================================
@@ -3344,6 +3412,12 @@ button,
 
 .prestige-trigger:hover {
     text-shadow: 0 0 12px rgba(224, 64, 251, 0.6);
+}
+
+/* Ник в навбаре: тот же фиолетовый ореол при наведении, что у ника в профиле кликера */
+#usernameDisplay.prestige-trigger:hover {
+    text-shadow: 0 0 12px rgba(224, 64, 251, 0.6);
+    transition: text-shadow 0.15s ease;
 }
 
 .prestige-modal {

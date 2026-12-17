@@ -58,8 +58,6 @@ class EmpireUI {
             this.renderAssets(true);
         });
 
-        $('prestigeBtn').addEventListener('click', () => this.confirmPrestige());
-
         // Клик по нику в навбаре — модалка престижа (как в кликере по нику в профиле)
         const nickEl = $('usernameDisplay');
         if (nickEl) nickEl.addEventListener('click', () => this.openPrestigeModal());
@@ -269,20 +267,16 @@ class EmpireUI {
             ).join('');
         }
 
-        // престиж
+        // престиж — только в модалке по клику на ник
         const can = g.canPrestige();
-        $('prestigeText').textContent = can
-            ? 'Готово к сбросу. Активы и деньги обнулятся, перки и короны останутся.'
-            : 'Нужен капитал ' + g.fmt(g.PRESTIGE_MIN) + '. Сейчас: ' + g.fmt(worth);
-        $('prestigeGain').textContent = can ? 'Получишь: +' + g.prestigeGain() + ' 👑' : '';
-        const pb = $('prestigeBtn');
-        if (pb.disabled !== !can) pb.disabled = !can;
 
         // если модалка престижа открыта — обновляем её состояние без лишних перерисовок
         const pm = $('prestigeModal');
         if (pm && pm.classList.contains('active')) {
-            const sig = (can ? '1' : '0') + '|' + g.fmt(worth) + '|' + d.prestiges;
+            const sig = (can ? '1' : '0') + '|' + d.prestiges;
             if (sig !== this._prestigeSig) this.renderPrestigeModal();
+            const nowEl = $('prestigeNow');
+            if (nowEl) nowEl.textContent = g.fmt(worth);
         }
 
         this.updateAffordability();
@@ -723,18 +717,6 @@ class EmpireUI {
         });
     }
 
-    confirmPrestige() {
-        const g = this.g;
-        const gain = g.prestigeGain();
-        const msg = `Начать новую империю?\n\nСбросится: деньги, активы, титул.\nОстанется: ${g.data.crowns + gain} 👑, перки, сезон.\n\nПолучишь бонус +${Math.round((g.data.prestiges + 1) * 15)}% к доходу навсегда.`;
-        this.askConfirm('🔄 Престиж', msg, () => {
-            const r = g.doPrestige();
-            if (!r.ok) return this.toast('❌ ' + r.msg, 'error');
-            this.toast(`🔄 Престиж ${r.rank}! +${r.crowns} 👑`, 'gold');
-            this.renderAll();
-        });
-    }
-
     // ---------- МОДАЛКА ПРЕСТИЖА (как в кликере) ----------
     openPrestigeModal() {
         const modal = $('prestigeModal');
@@ -764,10 +746,10 @@ class EmpireUI {
             <div class="prestige-bonus">${rank > 0 ? `Постоянный бонус: <strong>+${bonus}%</strong> к доходу навсегда` : 'Ещё нет престижа'}</div>
             <div class="prestige-note">Сбросить деньги, активы и титул, чтобы получить <strong>+15%</strong> к доходу навсегда. Короны, перки, сезон и достижения останутся.</div>
             <button class="prestige-do-btn liquid-glass ${ready ? '' : 'locked'}" id="doPrestigeBtn" ${ready ? '' : 'disabled'}>
-                ${ready ? `СОВЕРШИТЬ ЗА ${costHtml}` : `Нужно ${costHtml} (сейчас ${g.fmt(worth)} ${coin})`}
+                ${ready ? `СОВЕРШИТЬ ЗА ${costHtml}` : `Нужно ${costHtml} (сейчас <span id="prestigeNow">${g.fmt(worth)}</span> ${coin})`}
             </button>
         `;
-        this._prestigeSig = (ready ? '1' : '0') + '|' + g.fmt(worth) + '|' + rank;
+        this._prestigeSig = (ready ? '1' : '0') + '|' + rank;
         const btn = $('doPrestigeBtn');
         if (btn && ready) btn.addEventListener('click', () => this.doPrestige());
     }
