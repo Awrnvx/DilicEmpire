@@ -2921,8 +2921,10 @@ body.auth-locked .game-container {
     }
 }
 
-/* ===== ЭКО-РЕЖИМ — body.no-liquid-animations, как в оригинале ===== */
-body.no-liquid-animations .liquid-glass,
+/* ===== ЭКО-РЕЖИМ — body.no-liquid-animations, как в оригинале =====
+   Крестик закрытия (.prestige-modal-close) исключён — в эко-режиме
+   он не меняется: liquid glass и плавность остаются. */
+body.no-liquid-animations .liquid-glass:not(.prestige-modal-close),
 body.no-liquid-animations .glass-card,
 body.no-liquid-animations .glass-nav,
 body.no-liquid-animations .glass-btn,
@@ -2938,8 +2940,8 @@ body.no-liquid-animations .lg-track .knob {
     -webkit-backdrop-filter: none !important;
 }
 
-body.no-liquid-animations .liquid-glass:not(.nav-btn)::before,
-body.no-liquid-animations .liquid-glass::after {
+body.no-liquid-animations .liquid-glass:not(.prestige-modal-close):not(.nav-btn)::before,
+body.no-liquid-animations .liquid-glass:not(.prestige-modal-close)::after {
     display: none !important;
 }
 
@@ -2973,7 +2975,7 @@ body.no-liquid-animations .lg-track .knob .top-glow {
 
 body.no-liquid-animations .glass-card:hover,
 body.no-liquid-animations .nav-btn:hover,
-body.no-liquid-animations .liquid-glass:hover {
+body.no-liquid-animations .liquid-glass:not(.prestige-modal-close):hover {
     transform: none !important;
 }
 
@@ -3454,24 +3456,6 @@ button,
     animation: prestigeModalIn 0.25s ease;
 }
 
-.prestige-modal-close {
-    position: absolute;
-    top: 10px;
-    right: 14px;
-    background: none;
-    border: none;
-    font-size: 1.8rem;
-    line-height: 1;
-    color: rgba(255, 255, 255, 0.5);
-    cursor: pointer;
-    padding: 4px 8px;
-    transition: color 0.15s ease;
-}
-
-.prestige-modal-close:hover {
-    color: rgba(255, 255, 255, 0.9);
-}
-
 .prestige-modal-header {
     display: flex;
     align-items: center;
@@ -3552,4 +3536,79 @@ button,
     height: 16px;
     border-radius: 50%;
     vertical-align: -3px;
+}
+
+/* ============================================================
+   ЕДИНЫЙ КРЕСТИК ЗАКРЫТИЯ МОДАЛОК
+   Круглая стеклянная кнопка с белым крестиком ровно по центру.
+   В обычном состоянии кнопка небольшая; при наведении крестик и
+   сама кнопка чуть увеличиваются. Без вращения.
+   (Точь-в-точь как в Dilic Clicker.)
+   ============================================================ */
+.prestige-modal-close {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    z-index: 3;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.12);
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M7%207L17%2017M17%207L7%2017'%20stroke='%23ffffff'%20stroke-width='2.4'%20stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 24px 24px;
+    border: 0.5px solid rgba(255, 255, 255, 0.16);
+    color: transparent;
+    font-size: 0;
+    line-height: 1;
+    text-shadow: none;
+    cursor: pointer;
+    overflow: hidden;
+    box-shadow:
+        0 4px 8px -4px rgba(0, 0, 0, 0.25),
+        0 0 0 0.5px rgba(255, 255, 255, 0.1) inset;
+    transition:
+        transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+        background-color 0.15s ease;
+    will-change: transform;
+}
+
+.prestige-modal-close:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M7%207L17%2017M17%207L7%2017'%20stroke='%23ffffff'%20stroke-width='2.4'%20stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    transform: scale(1.20);
+}
+
+.prestige-modal-close:active {
+    background-color: rgba(255, 255, 255, 0.26);
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M7%207L17%2017M17%207L7%2017'%20stroke='%23ffffff'%20stroke-width='2.4'%20stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    transform: scale(0.92);
+    transition:
+        transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1),
+        background-color 0.05s ease;
+}
+
+/* ============================================================
+   КРЕСТИКИ НЕ МЕНЯЮТСЯ В ЭКО-РЕЖИМЕ
+   Крестик закрытия работает одинаково в обычном и эко-режиме.
+   ============================================================ */
+
+@media (max-width: 768px) {
+    .prestige-modal-close {
+        width: 30px;
+        height: 30px;
+        top: 12px;
+        right: 12px;
+        background-size: 22px 22px;
+    }
 }
